@@ -1,12 +1,12 @@
 """Seed de l'admin au démarrage."""
+
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import User
 from app.security import hash_password, verify_password
 
-
-from sqlalchemy.exc import IntegrityError
 
 def seed_admin(db: Session) -> None:
     settings = get_settings()

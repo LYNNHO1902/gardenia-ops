@@ -1,5 +1,6 @@
 """Hash bcrypt et gestion des tokens JWT."""
-from datetime import datetime, timedelta, timezone
+
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 import bcrypt
@@ -35,7 +36,7 @@ def create_access_token(user_id: int, email: str) -> str:
         "sub": str(user_id),
         "email": email,
         "type": "access",
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_ACCESS_TTL_MIN),
+        "exp": datetime.now(UTC) + timedelta(minutes=settings.JWT_ACCESS_TTL_MIN),
     }
     return jwt.encode(payload, _secret(), algorithm=JWT_ALGORITHM)
 
@@ -45,7 +46,7 @@ def create_refresh_token(user_id: int) -> str:
     payload = {
         "sub": str(user_id),
         "type": "refresh",
-        "exp": datetime.now(timezone.utc) + timedelta(days=settings.JWT_REFRESH_TTL_DAYS),
+        "exp": datetime.now(UTC) + timedelta(days=settings.JWT_REFRESH_TTL_DAYS),
     }
     return jwt.encode(payload, _secret(), algorithm=JWT_ALGORITHM)
 

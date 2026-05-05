@@ -1,5 +1,4 @@
 """Catalogue de plantes (lecture publique, création admin)."""
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
@@ -13,9 +12,9 @@ router = APIRouter(prefix="/api/plants", tags=["plants"])
 
 @router.get("", response_model=list[PlantOut])
 def list_plants(
-    search: Optional[str] = Query(default=None, max_length=120),
-    difficulty: Optional[str] = Query(default=None),
-    indoor: Optional[bool] = Query(default=None),
+    search: str | None = Query(default=None, max_length=120),
+    difficulty: str | None = Query(default=None),
+    indoor: bool | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     q = db.query(Plant)

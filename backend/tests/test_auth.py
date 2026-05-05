@@ -9,11 +9,14 @@ def test_health(client):
 
 def test_register_and_login(client):
     # register
-    r = client.post("/api/auth/register", json={
-        "email": "alice@example.com",
-        "password": "AlicePass123!",
-        "full_name": "Alice Green",
-    })
+    r = client.post(
+        "/api/auth/register",
+        json={
+            "email": "alice@example.com",
+            "password": "AlicePass123!",
+            "full_name": "Alice Green",
+        },
+    )
     assert r.status_code == 201, r.text
     data = r.json()
     assert data["email"] == "alice@example.com"
@@ -26,19 +29,34 @@ def test_register_and_login(client):
 
 
 def test_duplicate_email_rejected(client):
-    client.post("/api/auth/register", json={
-        "email": "bob@example.com", "password": "BobPass123!", "full_name": "Bob",
-    })
-    r = client.post("/api/auth/register", json={
-        "email": "bob@example.com", "password": "BobPass123!", "full_name": "Bob",
-    })
+    client.post(
+        "/api/auth/register",
+        json={
+            "email": "bob@example.com",
+            "password": "BobPass123!",
+            "full_name": "Bob",
+        },
+    )
+    r = client.post(
+        "/api/auth/register",
+        json={
+            "email": "bob@example.com",
+            "password": "BobPass123!",
+            "full_name": "Bob",
+        },
+    )
     assert r.status_code == 409
 
 
 def test_login_wrong_password(client):
-    client.post("/api/auth/register", json={
-        "email": "carol@example.com", "password": "CarolPass123!", "full_name": "Carol",
-    })
+    client.post(
+        "/api/auth/register",
+        json={
+            "email": "carol@example.com",
+            "password": "CarolPass123!",
+            "full_name": "Carol",
+        },
+    )
     client.cookies.clear()
     r = client.post("/api/auth/login", json={"email": "carol@example.com", "password": "WrongOne!"})
     assert r.status_code == 401

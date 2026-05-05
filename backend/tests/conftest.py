@@ -2,7 +2,9 @@
 Configuration Pytest : utilise SQLite en mémoire pour tests rapides sans MySQL.
 Les tests couvrent la logique métier ; le schéma SQL est testé par Docker compose.
 """
+
 import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

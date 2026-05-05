@@ -1,9 +1,9 @@
 """Endpoints d'authentification : register, login, logout, me, refresh."""
+
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
-import jwt
 
 from app.config import get_settings
 from app.deps import get_current_user, get_db
@@ -24,14 +24,22 @@ def _set_auth_cookies(response: Response, access: str, refresh: str) -> None:
     settings = get_settings()
     secure = bool(settings.COOKIE_SECURE)
     response.set_cookie(
-        "access_token", access,
-        httponly=True, secure=secure, samesite="lax",
-        max_age=settings.JWT_ACCESS_TTL_MIN * 60, path="/",
+        "access_token",
+        access,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        max_age=settings.JWT_ACCESS_TTL_MIN * 60,
+        path="/",
     )
     response.set_cookie(
-        "refresh_token", refresh,
-        httponly=True, secure=secure, samesite="lax",
-        max_age=settings.JWT_REFRESH_TTL_DAYS * 86400, path="/",
+        "refresh_token",
+        refresh,
+        httponly=True,
+        secure=secure,
+        samesite="lax",
+        max_age=settings.JWT_REFRESH_TTL_DAYS * 86400,
+        path="/",
     )
 
 

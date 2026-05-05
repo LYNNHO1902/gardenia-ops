@@ -1,4 +1,5 @@
 """Point d'entrée FastAPI : CORS, routers, seed admin, endpoint health."""
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI

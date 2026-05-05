@@ -1,6 +1,7 @@
 """Schémas Pydantic : validation des entrées et sérialisation des sorties."""
+
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -34,9 +35,9 @@ class PlantOut(BaseModel):
     id: int
     common_name: str
     scientific_name: str
-    family: Optional[str] = None
+    family: str | None = None
     description: str
-    image_url: Optional[str] = None
+    image_url: str | None = None
     light: Literal["low", "medium", "bright", "direct"]
     watering: Literal["low", "medium", "high"]
     difficulty: Literal["easy", "moderate", "hard"]
@@ -46,9 +47,9 @@ class PlantOut(BaseModel):
 class PlantCreate(BaseModel):
     common_name: str = Field(min_length=1, max_length=120)
     scientific_name: str = Field(min_length=1, max_length=160)
-    family: Optional[str] = Field(default=None, max_length=80)
+    family: str | None = Field(default=None, max_length=80)
     description: str
-    image_url: Optional[str] = Field(default=None, max_length=512)
+    image_url: str | None = Field(default=None, max_length=512)
     light: Literal["low", "medium", "bright", "direct"] = "medium"
     watering: Literal["low", "medium", "high"] = "medium"
     difficulty: Literal["easy", "moderate", "hard"] = "easy"
@@ -58,8 +59,8 @@ class PlantCreate(BaseModel):
 # -- User Plants (Mon Jardin) ----------------------------------------------
 class UserPlantCreate(BaseModel):
     plant_id: int
-    nickname: Optional[str] = Field(default=None, max_length=120)
-    notes: Optional[str] = None
+    nickname: str | None = Field(default=None, max_length=120)
+    notes: str | None = None
 
 
 class UserPlantOut(BaseModel):
@@ -67,8 +68,8 @@ class UserPlantOut(BaseModel):
 
     id: int
     plant: PlantOut
-    nickname: Optional[str]
-    notes: Optional[str]
+    nickname: str | None
+    notes: str | None
     added_at: datetime
 
 

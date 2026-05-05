@@ -1,5 +1,4 @@
 """Modèles SQLAlchemy — miroir du schéma MySQL (database/init.sql)."""
-from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
@@ -42,9 +41,13 @@ class Plant(Base):
     family = Column(String(80), nullable=True, index=True)
     description = Column(Text, nullable=False)
     image_url = Column(String(512), nullable=True)
-    light = Column(Enum("low", "medium", "bright", "direct", name="plant_light"), nullable=False, default="medium")
+    light = Column(
+        Enum("low", "medium", "bright", "direct", name="plant_light"), nullable=False, default="medium"
+    )
     watering = Column(Enum("low", "medium", "high", name="plant_watering"), nullable=False, default="medium")
-    difficulty = Column(Enum("easy", "moderate", "hard", name="plant_difficulty"), nullable=False, default="easy")
+    difficulty = Column(
+        Enum("easy", "moderate", "hard", name="plant_difficulty"), nullable=False, default="easy"
+    )
     indoor = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, server_default=func.now())
 

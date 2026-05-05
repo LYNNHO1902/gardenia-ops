@@ -1,4 +1,5 @@
 """Mon Jardin : liste / ajout / suppression de plantes persos."""
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
@@ -53,11 +54,7 @@ def remove_from_garden(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    item = (
-        db.query(UserPlant)
-        .filter(UserPlant.id == user_plant_id, UserPlant.user_id == user.id)
-        .first()
-    )
+    item = db.query(UserPlant).filter(UserPlant.id == user_plant_id, UserPlant.user_id == user.id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
     db.delete(item)
