@@ -38,26 +38,18 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
         payload = decode_token(token, expected_type="access")
 
     except jwt.ExpiredSignatureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token expired"
-        ) from err
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired") from err
 
     except jwt.InvalidTokenError as err:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token"
-        ) from err
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token") from err
 
     user = db.query(User).filter(User.id == int(payload["sub"])).first()
 
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
     return user
+
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":

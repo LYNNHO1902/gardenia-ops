@@ -63,10 +63,7 @@ def register(payload: UserCreate, response: Response, db: Session = Depends(get_
 
     except IntegrityError as err:
         db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="Email already registered"
-        ) from err
+        raise HTTPException(status_code=409, detail="Email already registered") from err
 
     db.refresh(user)
 
@@ -120,16 +117,10 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         payload = decode_token(token, expected_type="refresh")
 
     except jwt.ExpiredSignatureError as err:
-        raise HTTPException(
-            status_code=401,
-            detail="Refresh token expired"
-        ) from err
+        raise HTTPException(status_code=401, detail="Refresh token expired") from err
 
     except jwt.InvalidTokenError as err:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid refresh token"
-        ) from err
+        raise HTTPException(status_code=401, detail="Invalid refresh token") from err
 
     user = db.query(User).filter(User.id == int(payload["sub"])).first()
 

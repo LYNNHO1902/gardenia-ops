@@ -43,10 +43,7 @@ def add_to_garden(
         db.commit()
     except IntegrityError as err:
         db.rollback()
-        raise HTTPException(
-        status_code=409,
-        detail="Plant already in your garden"
-    ) from err
+        raise HTTPException(status_code=409, detail="Plant already in your garden") from err
     db.refresh(item)
     return item
 
