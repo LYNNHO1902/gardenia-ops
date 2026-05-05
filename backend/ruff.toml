@@ -1,0 +1,28 @@
+# =============================================================================
+# Ruff — linter Python ultra-rapide (remplace flake8 + isort + partiellement pylint)
+# =============================================================================
+
+line-length = 110
+target-version = "py312"
+
+[lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes (imports inutiles, noms non définis)
+    "I",    # isort (ordre des imports)
+    "B",    # flake8-bugbear (bugs courants)
+    "UP",   # pyupgrade (syntaxe moderne Python)
+    "SIM",  # flake8-simplify (simplifications évidentes)
+]
+ignore = [
+    "E501",  # line too long (géré par le formatter)
+    "B008",  # function call in default arg (OK pour FastAPI Depends())
+]
+
+[lint.per-file-ignores]
+"tests/*" = ["E402"]  # imports non au top-level autorisés dans tests
+
+[format]
+quote-style = "double"
+indent-style = "space"

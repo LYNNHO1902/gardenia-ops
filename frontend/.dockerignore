@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+.vite
+.parcel-cache
+.env
+.env.*
+!.env.example
+*.md
+coverage/
+.eslintcache

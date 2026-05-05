@@ -1,0 +1,14 @@
+.git
+.github
+.gitignore
+node_modules
+.env
+.env.*
+!.env.example
+*.md
+docs/
+monitoring/grafana/dashboards/
+**/__pycache__
+**/.pytest_cache
+**/dist
+**/build
