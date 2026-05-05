@@ -1,0 +1,19 @@
+# =============================================================================
+# Grafana — auto-provisioning des dashboards
+# =============================================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'Gardenia Ops'
+    orgId: 1
+    folder: 'Gardenia'
+    folderUid: gardenia
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

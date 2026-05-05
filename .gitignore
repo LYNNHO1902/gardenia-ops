@@ -1,0 +1,34 @@
+# Node
+node_modules/
+dist/
+build/
+.vite/
+.parcel-cache/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+!.env.example
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Docker
+*.pid
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# MySQL
+db_data/S

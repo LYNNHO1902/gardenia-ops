@@ -1,0 +1,96 @@
+version: "3.9"
+
+# =============================================================================
+# Gardenia Ops — Phase 1 (app + MySQL + Nginx reverse proxy)
+# =============================================================================
+# Lancement : docker compose up --build
+# Arrêt     : docker compose down
+# Arrêt + purge volumes : docker compose down -v
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # MySQL 8 — stockage persistant (users, plants, user_plants, posts)
+  # ---------------------------------------------------------------------------
+  db:
+    image: mysql:8.0
+    container_name: gardenia_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - gardenia_net
+
+  # ---------------------------------------------------------------------------
+  # FastAPI backend (Python 3.12 + SQLAlchemy + JWT)
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: gardenia_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ACCESS_TTL_MIN: ${JWT_ACCESS_TTL_MIN}
+      JWT_REFRESH_TTL_DAYS: ${JWT_REFRESH_TTL_DAYS}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      COOKIE_SECURE: ${COOKIE_SECURE}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - gardenia_net
+
+  # ---------------------------------------------------------------------------
+  # Frontend React (build Vite servi par Nginx interne au container)
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    container_name: gardenia_frontend
+    restart: unless-stopped
+    networks:
+      - gardenia_net
+
+  # ---------------------------------------------------------------------------
+  # Nginx reverse proxy — point d'entrée unique sur le port 80
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: gardenia_nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - gardenia_net
+
+volumes:
+  db_data:
+    driver: local
+
+networks:
+  gardenia_net:
+    driver: bridge
