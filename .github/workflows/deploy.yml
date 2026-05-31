@@ -29,6 +29,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify secrets are set
+        run: |
+          for s in VPS_HOST VPS_PORT VPS_USER GHCR_TOKEN; do
+            if [ -z "${!s}" ]; then
+              echo "❌ Secret $s is missing or empty"
+              exit 1
+            fi
+          done
+          echo "✅ All required secrets present"
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
 
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.9.0
@@ -73,6 +87,8 @@ jobs:
 
       - name: Health check
         run: |
-          sleep 8
-          curl -fsS http://${{ secrets.VPS_HOST }}/api/health || (echo "Health check failed!" && exit 1)
+          sleep 10
+          curl -fsSL --max-time 10 https://gardenia.fr/api/health \
+            || curl -fsS --max-time 10 http://${{ secrets.VPS_HOST }}/api/health \
+            || (echo "❌ Health check failed!" && exit 1)
           echo "✅ Deploy successful"
