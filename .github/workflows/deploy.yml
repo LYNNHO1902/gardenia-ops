@@ -1,0 +1,71 @@
+# =============================================================================
+# Gardenia Ops — Déploiement automatique vers VPS
+# =============================================================================
+# Déclenché :
+#  - Manuellement depuis l'onglet Actions (workflow_dispatch)
+#  - Auto sur push main (commenté par défaut : décommenter quand tu fais confiance)
+# =============================================================================
+
+name: Deploy to VPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Tag d'image à déployer"
+        required: true
+        default: "latest"
+  workflow_run:
+   workflows: ["Docker build & publish"]
+   types: [completed]
+   branches: [main]
+
+jobs:
+  deploy:
+    name: SSH deploy
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add VPS to known hosts
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Sync compose + nginx + database files
+        run: |
+          rsync -avz --delete \
+            -e "ssh -p ${{ secrets.VPS_PORT }}" \
+            docker-compose.prod.yml \
+            nginx/ \
+            database/ \
+            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gardenia/
+
+      - name: Pull images and restart
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag || 'latest' }}
+        run: |
+          ssh -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << EOF
+            set -e
+            cd /opt/gardenia
+            echo "$IMAGE_TAG" > .image_tag
+            export IMAGE_TAG=$IMAGE_TAG
+            echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+            docker compose -f docker-compose.prod.yml --env-file .env pull
+            docker compose -f docker-compose.prod.yml --env-file .env up -d --remove-orphans
+            docker image prune -f
+          EOF
+
+      - name: Health check
+        run: |
+          sleep 8
+          curl -fsS http://${{ secrets.VPS_HOST }}/api/health || (echo "Health check failed!" && exit 1)
+          echo "✅ Deploy successful"
