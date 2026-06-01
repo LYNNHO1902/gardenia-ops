@@ -56,7 +56,7 @@ jobs:
 
       - name: Sync compose + nginx + database files
         run: |
-          rsync -avz --delete \
+          rsync -avz  \
             -e "ssh -p ${{ secrets.VPS_PORT }}" \
             docker-compose.prod.yml \
             nginx/ \
