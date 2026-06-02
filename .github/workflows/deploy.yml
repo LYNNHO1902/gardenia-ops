@@ -100,8 +100,19 @@ jobs:
 
       - name: Health check
         run: |
-          sleep 10
-          curl -fsSL --max-time 10 https://gardenia-app.fr/api/health \
-            || curl -fsS --max-time 10 http://${{ secrets.VPS_HOST }}/api/health \
-            || (echo "Health check failed!" && exit 1)
-          echo "Deploy successful"
+          # Attente que Nginx redemarre
+          sleep 20
+
+          # 6 essais de 5s = jusqu'a 30s pour que tout soit pret
+          for i in 1 2 3 4 5 6; do
+            if curl -fsSL --max-time 10 https://gardenia-app.fr/api/health; then
+              echo ""
+              echo "Deploy successful (try $i)"
+              exit 0
+            fi
+            echo "Attempt $i/6 failed, retrying in 5s..."
+            sleep 5
+          done
+
+          echo "Health check failed after 6 attempts!"
+          exit 1
