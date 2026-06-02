@@ -1,7 +1,6 @@
 # =============================================================================
-# Grafana — auto-provisioning des dashboards
+# Grafana - auto-provisioning des dashboards
 # =============================================================================
-
 apiVersion: 1
 
 providers:

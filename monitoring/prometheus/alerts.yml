@@ -1,0 +1,51 @@
+# =============================================================================
+# Prometheus - Regles d'alerte Gardenia Ops
+# =============================================================================
+groups:
+  - name: gardenia-backend
+    interval: 30s
+    rules:
+
+      - alert: BackendDown
+        expr: up{job="gardenia-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          summary: "Backend Gardenia injoignable depuis 2 minutes"
+          description: "Le scrape du backend echoue depuis {{ $value }} minutes."
+
+      - alert: HighErrorRate
+        expr: |
+          (sum(rate(http_requests_total{status=~"5.."}[5m]))
+           /
+           sum(rate(http_requests_total[5m]))) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: backend
+        annotations:
+          summary: "Taux d'erreurs 5xx > 5% sur le backend"
+          description: "Le backend renvoie {{ $value | humanizePercentage }} d'erreurs serveur."
+
+      - alert: SlowAPI
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "P95 latence API > 1s"
+          description: "Le 95e percentile de latence depasse 1 seconde."
+
+  - name: prometheus-self
+    interval: 30s
+    rules:
+      - alert: PrometheusTargetMissing
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Cible Prometheus indisponible : {{ $labels.job }}"
+          description: "La cible {{ $labels.instance }} (job {{ $labels.job }}) est down."

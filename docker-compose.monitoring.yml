@@ -1,84 +1,70 @@
-version: "3.9"
-
 # =============================================================================
-# Gardenia Ops — Stack monitoring (Phase 2)
+# Gardenia Ops - Stack monitoring (Phase 2)
 # =============================================================================
-# Lance avec :
-#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
-# Arrête (juste le monitoring, pas l'app) :
+# Lancement sur le VPS :
+#   docker compose -f docker-compose.monitoring.yml --env-file .env up -d
+# Arret :
 #   docker compose -f docker-compose.monitoring.yml down
 # =============================================================================
 
 services:
-  # ---------------------------------------------------------------------------
-  # Prometheus — métriques temporelles
-  # ---------------------------------------------------------------------------
+
   prometheus:
     image: prom/prometheus:v2.55.0
     container_name: gardenia_prometheus
     restart: unless-stopped
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro   # ← AJOUTE
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
-      - --storage.tsdb.retention.time=30d
-      - --web.enable-lifecycle
-    #ports:
-     # - "${PROMETHEUS_PORT:-9090}:9090"
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+      - '--web.enable-lifecycle'
     networks:
       - gardenia_net
 
-  # ---------------------------------------------------------------------------
-  # Loki — agrégation de logs
-  # ---------------------------------------------------------------------------
   loki:
     image: grafana/loki:3.2.0
     container_name: gardenia_loki
     restart: unless-stopped
+    command: -config.file=/etc/loki/config.yml
     volumes:
-      - ./monitoring/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - ./monitoring/loki/loki-config.yml:/etc/loki/config.yml:ro
       - loki_data:/loki
-    command: -config.file=/etc/loki/local-config.yaml
     networks:
       - gardenia_net
 
-  # ---------------------------------------------------------------------------
-  # Promtail — agent qui pousse les logs Docker vers Loki
-  # ---------------------------------------------------------------------------
   promtail:
     image: grafana/promtail:3.2.0
     container_name: gardenia_promtail
     restart: unless-stopped
+    command: -config.file=/etc/promtail/config.yml
     volumes:
       - ./monitoring/promtail/promtail-config.yml:/etc/promtail/config.yml:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    command: -config.file=/etc/promtail/config.yml
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
     depends_on:
       - loki
     networks:
       - gardenia_net
 
-  # ---------------------------------------------------------------------------
-  # Grafana — interface unifiée (dashboards + logs)
-  # ---------------------------------------------------------------------------
   grafana:
     image: grafana/grafana:11.3.0
     container_name: gardenia_grafana
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_ANALYTICS_REPORTING_ENABLED: "false"
-      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Si tu choisis l'option (b) - reverse proxy sous /grafana/
+      GF_SERVER_ROOT_URL: "https://gardenia-app.fr/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     volumes:
-      - grafana_data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
     ports:
       - "${GRAFANA_PORT:-3001}:3000"
     depends_on:
@@ -87,15 +73,20 @@ services:
     networks:
       - gardenia_net
 
-volumes:
-  prometheus_data:
-    driver: local
-  loki_data:
-    driver: local
-  grafana_data:
-    driver: local
-
+# IMPORTANT : on REUTILISE le network de la stack applicative pour pouvoir
+# scraper le service "backend" et lire les logs des containers gardenia_*
 networks:
   gardenia_net:
-    name: gardenia_gardenia_net   # ← nom auto-généré sur le VPS (dossier /opt/gardenia)
+    name: gardenia_gardenia_net
+    external: true
+
+volumes:
+  prometheus_data:
+    name: gardenia_prometheus_data
+    external: true
+  loki_data:
+    name: gardenia_loki_data
+    external: true
+  grafana_data:
+    name: gardenia_grafana_data
     external: true

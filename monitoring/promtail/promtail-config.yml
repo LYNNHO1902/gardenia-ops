@@ -1,7 +1,6 @@
 # =============================================================================
-# Promtail — agent de collecte des logs Docker vers Loki
+# Promtail - agent de collecte des logs Docker vers Loki
 # =============================================================================
-
 server:
   http_listen_port: 9080
   grpc_listen_port: 0
@@ -14,28 +13,21 @@ clients:
   - url: http://loki:3100/loki/api/v1/push
 
 scrape_configs:
-  # ---------------------------------------------------------------------------
-  # Découverte automatique de TOUS les containers Docker en cours
-  # ---------------------------------------------------------------------------
   - job_name: docker
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
         refresh_interval: 5s
 
     relabel_configs:
-      # Nom du container -> label "container"
       - source_labels: ['__meta_docker_container_name']
         regex: '/(.*)'
         target_label: 'container'
 
-      # Image Docker -> label "image"
       - source_labels: ['__meta_docker_container_log_stream']
         target_label: 'stream'
 
-      # Compose project -> label "project"
       - source_labels: ['__meta_docker_container_label_com_docker_compose_project']
         target_label: 'project'
 
-      # Compose service -> label "service"
       - source_labels: ['__meta_docker_container_label_com_docker_compose_service']
         target_label: 'service'
