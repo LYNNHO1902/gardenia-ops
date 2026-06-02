@@ -32,3 +32,5 @@ logs/
 
 # MySQL
 db_data/S
+# Local production env template (contient des vraies valeurs)
+.env.prod.example
