@@ -1,12 +1,4 @@
-# =============================================================================
-# Gardenia Ops — Déploiement automatique vers VPS
-# =============================================================================
-# Déclenché :
-#  - Manuellement depuis l'onglet Actions (workflow_dispatch)
-#  - Auto sur push main (commenté par défaut : décommenter quand tu fais confiance)
-# =============================================================================
-
-name: Deploy to VPS
+ame: Deploy to VPS
 
 on:
   workflow_dispatch:
@@ -16,9 +8,9 @@ on:
         required: true
         default: "latest"
   workflow_run:
-   workflows: ["Docker build & publish"]
-   types: [completed]
-   branches: [main]
+    workflows: ["Docker build & publish"]
+    types: [completed]
+    branches: [main]
 
 jobs:
   deploy:
@@ -29,15 +21,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Verify secrets are set
         run: |
           for s in VPS_HOST VPS_PORT VPS_USER GHCR_TOKEN; do
             if [ -z "${!s}" ]; then
-              echo "❌ Secret $s is missing or empty"
+              echo "Secret $s is missing or empty"
               exit 1
             fi
           done
-          echo "✅ All required secrets present"
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_PORT: ${{ secrets.VPS_PORT }}
@@ -54,30 +46,31 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p ${{ secrets.VPS_PORT }} ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Sync compose + nginx + database files
+      - name: Sync compose + nginx + database + monitoring files
         run: |
-          rsync -avz  \
+          rsync -avz \
             -e "ssh -p ${{ secrets.VPS_PORT }}" \
             docker-compose.prod.yml \
+            docker-compose.monitoring.yml \
             nginx/ \
             database/ \
+            monitoring/ \
             ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/opt/gardenia/
 
-      - name: Pull images and restart
+      - name: Pull images and restart (prod + monitoring unified)
         env:
           IMAGE_TAG: ${{ inputs.image_tag || 'latest' }}
         run: |
-          
           ssh -o StrictHostKeyChecking=no \
             -p ${{ secrets.VPS_PORT }} \
-          ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << EOF
-
+            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} << EOF
           set -e
           cd /opt/gardenia
-            
 
-          echo "$IMAGE_TAG" > .image_tag
+          echo "\$IMAGE_TAG" > .image_tag
           export IMAGE_TAG=$IMAGE_TAG
+
+          # Permissions monitoring (Grafana lit /etc/grafana/provisioning en UID 472)
           if [ -d monitoring ]; then
             find monitoring -type d -exec chmod 755 {} \;
             find monitoring -type f -exec chmod 644 {} \;
@@ -85,15 +78,36 @@ jobs:
 
           echo "${{ secrets.GHCR_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-          docker compose -f docker-compose.prod.yml --env-file .env pull
-          docker compose -f docker-compose.prod.yml --env-file .env up -d --remove-orphans
+          # UNE seule commande qui couvre prod + monitoring => pas d'orphan kill
+          docker compose \
+            -f docker-compose.prod.yml \
+            -f docker-compose.monitoring.yml \
+            --env-file .env \
+            pull
+
+          docker compose \
+            -f docker-compose.prod.yml \
+            -f docker-compose.monitoring.yml \
+            --env-file .env \
+            up -d --remove-orphans
+
+          # Reload Nginx au cas où default.conf a changé
+          docker exec gardenia_nginx nginx -t && docker exec gardenia_nginx nginx -s reload || true
+
           docker image prune -f
           EOF
 
       - name: Health check
         run: |
-          sleep 10
-          curl -fsSL --max-time 10 https://gardenia.fr/api/health \
-            || curl -fsS --max-time 10 http://${{ secrets.VPS_HOST }}/api/health \
-            || (echo "❌ Health check failed!" && exit 1)
-          echo "✅ Deploy successful"
+          sleep 20
+          for i in 1 2 3 4 5 6; do
+            if curl -fsSL --max-time 10 https://gardenia-app.fr/api/health; then
+              echo ""
+              echo "Deploy successful (try $i)"
+              exit 0
+            fi
+            echo "Attempt $i/6 failed, retrying..."
+            sleep 5
+          done
+          echo "Health check failed!"
+          exit 1
