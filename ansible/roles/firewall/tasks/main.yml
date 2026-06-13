@@ -1,0 +1,46 @@
+---
+# =============================================================================
+# Role : firewall (UFW)
+# -----------------------------------------------------------------------------
+# Politique : default deny incoming + allow outgoing.
+# Ouvre uniquement SSH/HTTP/HTTPS et rate-limit SSH.
+# =============================================================================
+
+- name: Installation de UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+  tags: [firewall]
+
+- name: Politique par defaut - refuser tout en entree
+  community.general.ufw:
+    direction: incoming
+    policy: deny
+  tags: [firewall]
+
+- name: Politique par defaut - autoriser tout en sortie
+  community.general.ufw:
+    direction: outgoing
+    policy: allow
+  tags: [firewall]
+
+- name: Ouverture des ports applicatifs (SSH/HTTP/HTTPS)
+  community.general.ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ ufw_allowed_tcp_ports }}"
+  tags: [firewall]
+
+- name: Limit rate sur SSH (anti brute-force)
+  community.general.ufw:
+    rule: limit
+    port: "{{ ssh_port }}"
+    proto: tcp
+  tags: [firewall]
+
+- name: Activation de UFW (logging on)
+  community.general.ufw:
+    state: enabled
+    logging: "on"
+  tags: [firewall]

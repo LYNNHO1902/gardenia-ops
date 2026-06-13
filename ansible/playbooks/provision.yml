@@ -1,0 +1,30 @@
+---
+# =============================================================================
+# Playbook : provision.yml
+# Bootstrap d'un VPS neuf (a lancer en root la 1ere fois)
+# =============================================================================
+
+- name: Provisioning du VPS Gardenia
+  hosts: production
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - ../inventory/group_vars/production/vault.yml
+
+  roles:
+    - { role: common,         tags: [common] }
+    - { role: users,          tags: [users] }
+    - { role: ssh_hardening,  tags: [ssh] }
+    - { role: firewall,       tags: [firewall] }
+    - { role: fail2ban,       tags: [fail2ban] }
+    - { role: docker,         tags: [docker] }
+
+  post_tasks:
+    - name: Recapitulatif
+      ansible.builtin.debug:
+        msg:
+          - "Serveur provisionne avec succes"
+          - "User deploiement : {{ deploy_user }}"
+          - "Ports ouverts : {{ ufw_allowed_tcp_ports | join(', ') }}"
+          - "Etape suivante : ansible_user=deploy + lance playbook deploy.yml"

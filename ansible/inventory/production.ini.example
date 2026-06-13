@@ -1,0 +1,17 @@
+# =============================================================================
+# Inventaire Ansible - Production (Hetzner VPS)
+# =============================================================================
+# Usage :
+#   cp inventory/production.ini.example inventory/production.ini
+#   # Edite production.ini avec ta vraie IP
+# =============================================================================
+
+[production]
+gardenia-prod ansible_host=178.105.89.130 ansible_user=deploy ansible_port=22
+
+# La 1ere fois sur un VPS NEUF, change pour :
+#   gardenia-prod ansible_host=IP ansible_user=root ansible_port=22
+# Une fois le user "deploy" cree par le playbook provision, repasse a "deploy"
+
+[production:vars]
+ansible_ssh_private_key_file = ~/.ssh/id_ed25519

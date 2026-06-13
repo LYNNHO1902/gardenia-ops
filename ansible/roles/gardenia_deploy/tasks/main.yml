@@ -1,0 +1,143 @@
+---
+# =============================================================================
+# Role : gardenia_deploy
+# -----------------------------------------------------------------------------
+# Synchronise compose + nginx + db + monitoring depuis le repo local,
+# genere le .env depuis le vault, login GHCR, pull + up des containers.
+# =============================================================================
+
+# --- Creation arborescence ---------------------------------------------------
+- name: Creation du dossier applicatif "{{ app_dir }}"
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0750"
+  tags: [deploy]
+
+- name: Creation des sous-dossiers
+  ansible.builtin.file:
+    path: "{{ app_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0755"
+  loop:
+    - database
+    - nginx
+    - monitoring
+    - monitoring/prometheus
+    - monitoring/grafana/provisioning/datasources
+    - monitoring/grafana/provisioning/dashboards
+    - monitoring/grafana/provisioning/alerting
+    - monitoring/grafana/provisioning/plugins
+    - monitoring/grafana/dashboards
+    - monitoring/loki
+    - monitoring/promtail
+  tags: [deploy]
+
+# --- Synchronisation des fichiers ---------------------------------------------
+- name: Copie de docker-compose.prod.yml
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker-compose.prod.yml"
+    dest: "{{ app_dir }}/docker-compose.prod.yml"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0640"
+  notify: Restart gardenia stack
+  tags: [deploy]
+
+- name: Copie de docker-compose.monitoring.yml
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../docker-compose.monitoring.yml"
+    dest: "{{ app_dir }}/docker-compose.monitoring.yml"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0640"
+  notify: Restart gardenia stack
+  tags: [deploy]
+
+- name: Copie du dump SQL d'init
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../database/init.sql"
+    dest: "{{ app_dir }}/database/init.sql"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0644"
+  tags: [deploy]
+
+- name: Copie de la config Nginx
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../nginx/default.conf"
+    dest: "{{ app_dir }}/nginx/default.conf"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0644"
+  notify: Reload nginx
+  tags: [deploy, nginx]
+
+- name: Sync recursif du dossier monitoring
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../monitoring/"
+    dest: "{{ app_dir }}/monitoring/"
+    delete: true
+    rsync_opts:
+      - "--chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r"
+  tags: [deploy, monitoring]
+
+# --- Generation .env depuis le vault -----------------------------------------
+- name: Generation du fichier .env de production (depuis vault)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ app_dir }}/.env"
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0600"
+  no_log: true
+  notify: Restart gardenia stack
+  tags: [deploy, env]
+
+# --- GHCR + Docker Compose ---------------------------------------------------
+- name: Authentification au registre GHCR
+  community.docker.docker_login:
+    registry_url: "{{ container_registry }}"
+    username: "{{ vault_ghcr_user }}"
+    password: "{{ vault_ghcr_token }}"
+    reauthorize: true
+  no_log: true
+  become: true
+  become_user: "{{ deploy_user }}"
+  tags: [deploy, docker]
+
+- name: Pull des images applicatives
+  community.docker.docker_image:
+    name: "{{ item }}"
+    source: pull
+    force_source: true
+  loop:
+    - "{{ backend_image }}"
+    - "{{ frontend_image }}"
+  become: true
+  become_user: "{{ deploy_user }}"
+  tags: [deploy, docker]
+
+- name: Demarrage de la stack Gardenia (prod + monitoring unifie)
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    files:
+      - docker-compose.prod.yml
+      - docker-compose.monitoring.yml
+    state: present
+    pull: missing
+    remove_orphans: true
+  become: true
+  become_user: "{{ deploy_user }}"
+  register: gardenia_compose_result
+  tags: [deploy, docker]
+
+- name: Affichage de l'etat des services
+  ansible.builtin.debug:
+    msg: "Stack demarree : {{ gardenia_compose_result.containers | length }} containers"
+  when: gardenia_compose_result is defined
+  tags: [deploy]

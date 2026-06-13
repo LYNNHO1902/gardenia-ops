@@ -1,0 +1,39 @@
+---
+# =============================================================================
+# SECRETS PRODUCTION - A CHIFFRER AVEC ANSIBLE VAULT
+# =============================================================================
+# Workflow complet :
+#   1) cp vault.yml.example vault.yml
+#   2) Remplis les vraies valeurs (cf instructions ci-dessous)
+#   3) ansible-vault encrypt vault.yml
+#      => te demande un mot de passe a memoriser (ne le perds PAS)
+#   4) Edition plus tard : ansible-vault edit vault.yml
+# =============================================================================
+
+# ----- MySQL -----------------------------------------------------------------
+# Generer avec : openssl rand -base64 30 | tr -d '/+=' | head -c 28
+vault_mysql_root_password: "REPLACE_ME_STRONG_RANDOM_28_CHARS"
+vault_mysql_password:      "REPLACE_ME_STRONG_RANDOM_28_CHARS"
+
+# ----- Backend FastAPI -------------------------------------------------------
+# Generer avec : python -c "import secrets; print(secrets.token_hex(64))"
+vault_jwt_secret:          "REPLACE_ME_LONG_RANDOM_HEX_128_CHARS"
+
+# Mot de passe de l'admin seede au demarrage
+vault_admin_password:      "REPLACE_ME_STRONG_ADMIN_PASSWORD"
+
+# ----- Grafana ---------------------------------------------------------------
+vault_grafana_admin_password: "REPLACE_ME_STRONG_GRAFANA_PASSWORD"
+
+# ----- Cles SSH publiques autorisees sur "deploy" ---------------------------
+# Liste des cles publiques que tu veux pouvoir utiliser pour te connecter.
+# Recupere ta cle publique : Get-Content ~/.ssh/id_ed25519.pub
+vault_deploy_ssh_authorized_keys:
+  - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... ton-laptop@admin"
+
+# ----- GitHub Container Registry --------------------------------------------
+# Pour pull les images privees gardenia-backend / gardenia-frontend depuis GHCR.
+# Cree un PAT sur https://github.com/settings/tokens
+# Scopes requis : read:packages
+vault_ghcr_user:   "lynnho1902"
+vault_ghcr_token:  "REPLACE_ME_GHCR_PAT_with_read_packages_scope"

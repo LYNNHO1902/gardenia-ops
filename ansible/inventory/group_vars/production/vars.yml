@@ -1,0 +1,31 @@
+---
+# =============================================================================
+# Variables NON sensibles specifiques a la production
+# =============================================================================
+
+env: production
+
+# ----- Ports HTTP/HTTPS ------------------------------------------------------
+host_http_port:  80
+host_https_port: 443
+
+# ----- Backend FastAPI -------------------------------------------------------
+frontend_origin: "https://{{ app_domain }}"
+cookie_secure: 1
+jwt_access_ttl_min: 15
+jwt_refresh_ttl_days: 7
+
+# ----- Admin seede au demarrage ---------------------------------------------
+admin_email: "admin@{{ app_domain }}"
+
+# ----- Frontend (build-time) -------------------------------------------------
+vite_api_base_url: "/api"
+
+# ----- MySQL -----------------------------------------------------------------
+mysql_database: "gardenia"
+mysql_user: "gardenia_user"
+
+# ----- Monitoring Grafana ----------------------------------------------------
+grafana_admin_user: "admin"
+grafana_port: 3001
+prometheus_port: 9090

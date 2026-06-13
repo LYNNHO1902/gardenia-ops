@@ -1,0 +1,81 @@
+---
+# =============================================================================
+# Role : docker
+# -----------------------------------------------------------------------------
+# Installe Docker Engine + Compose v2 depuis le depot officiel Docker.
+# =============================================================================
+
+- name: Suppression des anciens paquets docker (si presents)
+  ansible.builtin.apt:
+    name:
+      - docker
+      - docker-engine
+      - docker.io
+      - containerd
+      - runc
+    state: absent
+  tags: [docker]
+
+- name: Creation du dossier des keyrings APT
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  tags: [docker]
+
+- name: Telechargement de la cle GPG officielle Docker
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+    force: false
+  tags: [docker]
+
+- name: Recuperation de l'architecture
+  ansible.builtin.command: dpkg --print-architecture
+  register: docker_deb_arch
+  changed_when: false
+  tags: [docker]
+
+- name: Ajout du depot Docker
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ docker_deb_arch.stdout }} signed-by=/etc/apt/keyrings/docker.asc]
+      https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable
+    state: present
+    filename: docker
+    update_cache: true
+  tags: [docker]
+
+- name: Installation de Docker Engine + Compose v2
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+  tags: [docker]
+
+- name: Activation et demarrage du service docker
+  ansible.builtin.service:
+    name: docker
+    state: started
+    enabled: true
+  tags: [docker]
+
+- name: Ajout du user de deploiement au groupe docker
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    groups: docker
+    append: true
+  tags: [docker]
+
+- name: Installation du SDK Python docker (pour modules community.docker)
+  ansible.builtin.pip:
+    name:
+      - docker
+    state: present
+    extra_args: --break-system-packages
+  tags: [docker]

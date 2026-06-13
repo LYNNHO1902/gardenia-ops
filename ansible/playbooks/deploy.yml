@@ -1,0 +1,36 @@
+---
+# =============================================================================
+# Playbook : deploy.yml
+# Deploiement / update de l'application Gardenia
+# =============================================================================
+
+- name: Deploiement applicatif Gardenia Ops
+  hosts: production
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - ../inventory/group_vars/production/vault.yml
+
+  roles:
+    - { role: gardenia_deploy, tags: [deploy] }
+
+  post_tasks:
+    - name: Healthcheck - API repond sur /api/health
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ host_http_port }}/api/health"
+        status_code: 200
+        timeout: 10
+      register: hc
+      retries: 6
+      delay: 5
+      until: hc.status == 200
+      tags: [deploy, healthcheck]
+
+    - name: Recapitulatif deploiement
+      ansible.builtin.debug:
+        msg:
+          - "Deploiement reussi sur {{ inventory_hostname }}"
+          - "Stack : {{ frontend_origin }}"
+          - "Grafana : {{ frontend_origin }}/grafana/"
+          - "API health : OK"

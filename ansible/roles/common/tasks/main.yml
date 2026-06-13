@@ -1,0 +1,53 @@
+# =============================================================================
+# Role : common
+# -----------------------------------------------------------------------------
+# Met a jour le systeme, installe les paquets de base, configure timezone +
+# updates automatiques. Idempotent : rejouable sans effet de bord.
+# =============================================================================
+
+- name: Mise a jour du cache APT (max age 1h)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  tags: [common, apt]
+
+- name: Upgrade des paquets systeme (mode safe)
+  ansible.builtin.apt:
+    upgrade: safe
+  tags: [common, apt]
+
+- name: Installation des paquets de base
+  ansible.builtin.apt:
+    name:
+      - curl
+      - wget
+      - git
+      - vim
+      - htop
+      - ca-certificates
+      - gnupg
+      - lsb-release
+      - apt-transport-https
+      - software-properties-common
+      - unattended-upgrades
+      - python3-pip
+      - python3-setuptools
+      - rsync
+      - jq
+    state: present
+  tags: [common, apt]
+
+- name: Configuration du fuseau horaire
+  community.general.timezone:
+    name: "{{ system_timezone }}"
+  tags: [common, locale]
+
+- name: Activation des updates automatiques de securite
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+  tags: [common, security]

@@ -1,0 +1,10 @@
+---
+# =============================================================================
+# Playbook orchestrateur : provision + deploy
+# =============================================================================
+
+- name: Import du provisioning systeme
+  ansible.builtin.import_playbook: provision.yml
+
+- name: Import du deploiement applicatif
+  ansible.builtin.import_playbook: deploy.yml

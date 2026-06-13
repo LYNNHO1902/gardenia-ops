@@ -1,0 +1,9 @@
+# =============================================================================
+# Handler : actions declenchees par notify
+# Joue UNIQUEMENT si une tache a notify-er
+# =============================================================================
+
+- name: Restart sshd
+  ansible.builtin.service:
+    name: ssh
+    state: restarted

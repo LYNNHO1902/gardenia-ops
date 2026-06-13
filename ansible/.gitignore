@@ -1,0 +1,18 @@
+# Inventaire avec vraie IP - ne PAS commit
+inventory/production.ini
+
+# Vault dechiffre - ne PAS commit
+inventory/group_vars/production/vault.yml
+
+# Mais commit l'exemple
+!inventory/production.ini.example
+!inventory/group_vars/production/vault.yml.example
+
+# Collections installees localement
+collections/
+
+# Fichiers retry Ansible
+*.retry
+
+# Passphrase vault
+.vault-pass

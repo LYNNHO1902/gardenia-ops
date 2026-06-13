@@ -1,0 +1,43 @@
+---
+# =============================================================================
+# Variables globales - partagees par TOUS les hotes
+# =============================================================================
+
+# ----- Systeme ---------------------------------------------------------------
+system_timezone: "Europe/Paris"
+system_locale:   "fr_FR.UTF-8"
+
+# ----- Utilisateur de deploiement -------------------------------------------
+deploy_user: deploy
+deploy_user_groups:
+  - sudo
+  - docker
+
+# ----- SSH hardening ---------------------------------------------------------
+ssh_port: 22
+ssh_permit_root_login: "no"
+ssh_password_authentication: "no"
+ssh_max_auth_tries: 3
+
+# ----- UFW (firewall) --------------------------------------------------------
+ufw_allowed_tcp_ports:
+  - "{{ ssh_port }}"
+  - 80
+  - 443
+
+# ----- Fail2ban --------------------------------------------------------------
+fail2ban_ssh_maxretry: 5
+fail2ban_ssh_bantime: 3600   # 1h en secondes
+fail2ban_ssh_findtime: 600   # fenetre de 10 min
+
+# ----- Application -----------------------------------------------------------
+app_name: gardenia
+app_dir: "/opt/{{ app_name }}"
+app_domain: "gardenia-app.fr"
+app_admin_email: "admin@{{ app_domain }}"
+
+# ----- Registry d'images Docker ----------------------------------------------
+container_registry: "ghcr.io"
+container_registry_user: "lynnho1902"
+backend_image:  "{{ container_registry }}/{{ container_registry_user }}/gardenia-backend:latest"
+frontend_image: "{{ container_registry }}/{{ container_registry_user }}/gardenia-frontend:latest"

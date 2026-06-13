@@ -1,0 +1,23 @@
+# Gere par Ansible - role ssh_hardening
+# Surcharge prioritaire de /etc/ssh/sshd_config
+
+Port {{ ssh_port }}
+PermitRootLogin {{ ssh_permit_root_login }}
+PasswordAuthentication {{ ssh_password_authentication }}
+PubkeyAuthentication yes
+ChallengeResponseAuthentication no
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding no
+MaxAuthTries {{ ssh_max_auth_tries }}
+ClientAliveInterval 300
+ClientAliveCountMax 2
+AllowUsers {{ deploy_user }}
+Le rendu final sur le VPS (Ansible remplace les {{ }}) :
+
+Port 22
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+...
+AllowUsers deploy

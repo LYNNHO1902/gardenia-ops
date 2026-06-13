@@ -1,0 +1,14 @@
+---
+- name: Restart gardenia stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_dir }}"
+    files:
+      - docker-compose.prod.yml
+      - docker-compose.monitoring.yml
+    state: restarted
+  become: true
+  become_user: "{{ deploy_user }}"
+
+- name: Reload nginx
+  ansible.builtin.command: docker exec gardenia_nginx nginx -s reload
+  changed_when: true

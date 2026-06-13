@@ -1,0 +1,40 @@
+---
+# =============================================================================
+# Role : users
+# -----------------------------------------------------------------------------
+# Cree le user "deploy" (sudoer NOPASSWD) + installe ses cles SSH autorisees.
+# C'est ce compte qui executera Docker et recevra le code applicatif.
+# =============================================================================
+
+- name: Creation du groupe docker (avant install Docker)
+  ansible.builtin.group:
+    name: docker
+    state: present
+  tags: [users]
+
+- name: Creation du user "{{ deploy_user }}"
+  ansible.builtin.user:
+    name: "{{ deploy_user }}"
+    shell: /bin/bash
+    groups: "{{ deploy_user_groups | join(',') }}"
+    append: true
+    state: present
+    create_home: true
+  tags: [users]
+
+- name: Sudo sans mot de passe pour "{{ deploy_user }}"
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ deploy_user }}"
+    content: "{{ deploy_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    mode: "0440"
+    validate: "visudo -cf %s"
+  tags: [users, sudo]
+
+- name: Installation des cles SSH publiques autorisees
+  ansible.posix.authorized_key:
+    user: "{{ deploy_user }}"
+    key: "{{ item }}"
+    state: present
+  loop: "{{ vault_deploy_ssh_authorized_keys | default([]) }}"
+  when: vault_deploy_ssh_authorized_keys is defined
+  tags: [users, ssh]
